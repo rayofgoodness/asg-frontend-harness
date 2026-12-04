@@ -1,6 +1,6 @@
 # task-harness
 
-Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y / i18n / performance / security / testing) → PR.
+Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y / i18n / performance / security / testing / api) → PR.
 
 Як поставити й користуватись — у [GUIDE.md](GUIDE.md). Цей файл описує, як харнес влаштований.
 
@@ -67,6 +67,7 @@ claude plugin update task-harness@local-harness
 | Ревʼю продуктивності | `performance-reviewer` | sonnet / opus |
 | Ревʼю безпеки | `security-reviewer` | sonnet / opus |
 | Ревʼю тестів | `testing-reviewer` | sonnet / opus |
+| Ревʼю API-контрактів | `api-contract-reviewer` | sonnet / opus |
 
 ## Як вибираються моделі
 
@@ -131,6 +132,7 @@ claude plugin update task-harness@local-harness
 | `performance-reviewer` | від S, коли змінились моделі, контролери, ресурси, джоби, міграції, `server/api`, stores, composables, `nuxt.config`/`vite.config`, `package.json`/`composer.json`; або в дифі `->get()`, `::all()`, `whereHas`, `DB::`, `Cache::`, `Http::`, `v-for`, `<img>`, важкі бібліотеки; або задача про швидкість; або ризик `high` | N+1, запити в циклах, вибірки без пагінації, індекси, міграції, що блокують великі таблиці, кеш, важка робота в запиті замість черги, водоспади запитів, розмір бандла, довгі списки, debounce, LCP/CLS/INP. Кожне зауваження з оцінкою масштабу й ціни |
 | `security-reviewer` | на будь-якій складності, коли змінились маршрути, контролери, FormRequest, middleware, політики, `config/`, `server/api`, `.env*`, залежності чи lock-файли; або в дифі raw SQL, `v-html`/`{!! !!}`, `Auth::`/`Gate::`, `$request->all()`, завантаження файлів, `exec`, токени чи секрети; або задача про доступ і безпеку; або ризик `high` | доступ і IDOR, mass assignment, SQL/shell-інʼєкції, path traversal, XSS, CSRF/CORS, паролі, сесії й токени, rate limit, завантаження файлів, секрети в коді й `runtimeConfig.public`, витік даних в API, SSRF, open redirect, вразливі залежності, підпис вебхуків. Кожне зауваження — з точкою входу, хто може атакувати і як |
 | `testing-reviewer` | від S, лише в проєктах з тестами (Pest, PHPUnit, Vitest, Jest, Playwright, Cypress або папка `tests/`), коли змінено код | чи кожен AC і баг-фікс покрито тестом, що впаде без зміни; крайні випадки (порожньо, межі, 401/403, чужі дані); асерти на поведінку, а не реалізацію; нестабільність (реальний час, мережа, `sleep`, порядок); моки лише на межі; послаблені й пропущені тести. Відсутні тести вимагає лише там, де сусідній код покритий |
+| `api-contract-reviewer` | на будь-якій складності, коли змінено `routes/api`, API Resources, FormRequest, `server/api`, OpenAPI/Swagger, типи API; або в дифі `JsonResource`, `response()->json`, `Route::`, `defineEventHandler`, `$fetch`, `useFetch`, `axios`, типи `*Response`/`*Request`; або задача про API, інтеграцію, вебхуки, мобільний застосунок | порівнює контракт з `base_sha`: видалені й перейменовані поля, зміна типу чи nullable, статус-коди; чи збігаються бекенд і фронт (поля, валідація, формати дат і грошей); TS-типи, zod-схеми й OpenAPI оновлені; формат помилок і пагінації; версіонування й deprecation |
 
 Кожен пише `.harness/<ID>/reviews/<key>.json` у спільному форматі (`verdict`, `findings` з `severity`); blocker/major іде в цикл фіксів.
 

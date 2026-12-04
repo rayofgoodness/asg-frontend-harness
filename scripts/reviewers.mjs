@@ -106,6 +106,21 @@ const defaults = [
     keywords: ['tests?', 'testing', 'coverage', 'regression', 'тест(?:и|ів|ами|ах|ом|у|а)?', '(?:авто|юніт-?|e2e-?)тест\\p{L}*', 'покритт\\p{L}* тест\\p{L}*', 'регрес\\p{L}*']
   },
   {
+    key: 'api',
+    agent: 'task-harness:api-contract-reviewer',
+    files: [
+      { paths: ['routes/api', 'app/Http/Resources/', 'app/Http/Requests/', 'app/Http/Controllers/Api/', 'app/Http/Controllers/API/'], ext: ['.php'] },
+      { paths: ['server/api/', 'server/routes/'], ext: ['.ts', '.js', '.mts', '.mjs'] },
+      { paths: ['openapi', 'swagger', 'api-docs', 'types/api', 'api/types', 'graphql/', 'schema.graphql'] }
+    ],
+    diff: [
+      'JsonResource', 'ResourceCollection', 'response\\(\\)->json', '->json\\(', 'Route::(?:get|post|put|patch|delete|apiResource|resource)\\(', 'whenLoaded\\(',
+      'defineEventHandler', 'readBody\\(', 'getQuery\\(', 'readValidatedBody', '\\$fetch\\(', 'useFetch\\(', 'axios\\.', 'interface \\w*(?:Response|Request|Dto|Payload)\\b',
+      'type \\w*(?:Response|Request|Dto|Payload)\\b', 'z\\.object\\('
+    ],
+    keywords: ['api', 'endpoints?', 'ендпо[іи]нт\\p{L}*', 'контракт\\p{L}*', 'swagger', 'openapi', 'graphql', 'мобільн\\p{L}* застосун\\p{L}*', 'mobile app', 'інтеграц\\p{L}*', 'integrations?', 'webhooks?', 'вебхук\\p{L}*']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [
