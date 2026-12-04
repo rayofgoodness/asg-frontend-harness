@@ -31,6 +31,19 @@ const defaults = [
     ]
   },
   {
+    key: 'a11y',
+    agent: 'task-harness:a11y-reviewer',
+    files: [
+      { ext: ['.vue', '.html', '.jsx', '.tsx', '.svelte', '.astro'] },
+      { paths: ['resources/views/'], ext: ['.php'] }
+    ],
+    diff: [
+      'aria-', '\\brole=', 'tabindex', '\\balt=', '<img\\b', '<button\\b', '<input\\b', '<label\\b', '<dialog\\b',
+      'outline\\s*:\\s*(?:none|0)\\b', ':focus', 'prefers-reduced-motion', '\\bautoplay\\b'
+    ],
+    keywords: ['a11y', 'accessibility', 'accessible', 'wcag', 'aria', 'screen ?readers?', 'доступність', 'доступності', 'інклюзивн\\p{L}*', 'скрінрідер\\p{L}*', 'екранн\\p{L}* читач\\p{L}*', 'клавіатур\\p{L}*', 'контраст\\p{L}*']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [

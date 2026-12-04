@@ -1,6 +1,6 @@
 {
   "name": "task-harness",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "YouTrack issue → triage → analysis → plan → sequential implementation on the feature branch → gates → scope/conventions/code review → PR",
   "author": {
     "name": "Bohdan Zhumabekov"

@@ -1,6 +1,6 @@
 # task-harness
 
-Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo) → PR.
+Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y) → PR.
 
 Як поставити й користуватись — у [GUIDE.md](GUIDE.md). Цей файл описує, як харнес влаштований.
 
@@ -53,6 +53,7 @@
 | Ревʼю бізнес-логіки | `business-logic-reviewer` | sonnet / opus |
 | Ревʼю Vue / Nuxt best practices | `vue-reviewer` | sonnet / opus |
 | Ревʼю SEO | `seo-reviewer` | sonnet / opus |
+| Ревʼю доступності (a11y) | `a11y-reviewer` | sonnet / opus |
 
 ## Як вибираються моделі
 
@@ -112,6 +113,7 @@
 | `business-logic-reviewer` | від S | правила з задачі й інваріанти домену: однаковий розрахунок на фронті й бекенді, стани (гість, ролі, порожньо, нема в наявності), гроші, дати, повтор дії. Неоднозначні правила йдуть питаннями користувачу |
 | `vue-reviewer` | змінились `.vue`, `composables/`, `stores/`, `plugins/`, `middleware/`, `nuxt.config` | реактивність, computed/watch, SSR і гідрація, `useFetch`, Pinia, витоки слухачів, продуктивність |
 | `seo-reviewer` | змінились `pages/`, `layouts/`, `nuxt.config`, sitemap/robots, Blade-шаблони; або в дифі `useHead`/`useSeoMeta`/meta/JSON-LD/canonical/редіректи; або задача про SEO | SSR-рендер meta, title/description, canonical, hreflang, noindex, h1, JSON-LD, посилання, 301, LCP-картинки, Open Graph. Непублічні сторінки пропускає |
+| `a11y-reviewer` | змінились `.vue`/`.html`/`.jsx`/`.tsx`, Blade-шаблони; або в дифі `aria-`, `role=`, `tabindex`, `<img>`, `<button>`, `<input>`, `outline: none`, `:focus`; або задача про доступність | WCAG 2.2 AA: семантика, клавіатура, фокус, підписи полів і кнопок, ARIA, контраст, zoom, `prefers-reduced-motion`. Без змін у розмітці чи стилях пропускає |
 
 Кожен пише `.harness/<ID>/reviews/<key>.json` у спільному форматі (`verdict`, `findings` з `severity`); blocker/major іде в цикл фіксів.
 
