@@ -95,6 +95,17 @@ const defaults = [
     risk: ['high']
   },
   {
+    key: 'testing',
+    agent: 'task-harness:testing-reviewer',
+    min: 'S',
+    requires: 'tests',
+    files: [
+      { ext: ['.php', '.ts', '.js', '.mts', '.mjs', '.vue', '.tsx', '.jsx'] },
+      { paths: ['tests/', '__tests__/', 'spec/', 'e2e/', 'phpunit.xml', 'vitest.config', 'jest.config', 'playwright.config'] }
+    ],
+    keywords: ['tests?', 'testing', 'coverage', 'regression', 'тест(?:и|ів|ами|ах|ом|у|а)?', '(?:авто|юніт-?|e2e-?)тест\\p{L}*', 'покритт\\p{L}* тест\\p{L}*', 'регрес\\p{L}*']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [
@@ -130,6 +141,16 @@ const readJson = (p) => {
 
 // Project features a reviewer may require: detected once per run from the repo
 const features = {
+  tests: (repoRoot) => {
+    const pkg = readJson(resolve(repoRoot, 'package.json')) || {}
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+    const js = ['vitest', 'jest', '@playwright/test', 'cypress', '@vue/test-utils', '@testing-library/vue', '@nuxt/test-utils']
+    if (js.some((l) => l in deps)) return true
+    const composer = readJson(resolve(repoRoot, 'composer.json')) || {}
+    const php = { ...composer.require, ...composer['require-dev'] }
+    if (['pestphp/pest', 'phpunit/phpunit'].some((l) => l in php)) return true
+    return ['phpunit.xml', 'phpunit.xml.dist', 'tests', '__tests__'].some((f) => existsSync(resolve(repoRoot, f)))
+  },
   i18n: (repoRoot) => {
     const pkg = readJson(resolve(repoRoot, 'package.json')) || {}
     const deps = { ...pkg.dependencies, ...pkg.devDependencies }

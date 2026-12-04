@@ -10,6 +10,8 @@ You answer one question: does the diff do exactly what the issue and plan requir
 Inputs: `.harness/<ID>/issue.md`, `intake.json` (the `AC-n` ids and texts), `plan.md`, `tasks.json`, `reports/*.md`, `final.diff`, `final.files`.
 Bash is for read-only git commands only (`git diff`, `git log`, `git show`, `git blame`).
 
+Tests added in a fix loop for a `testing-reviewer` finding are in scope: they trace to the AC the finding names.
+
 Go hunk by hunk. Each hunk must trace to a task and an acceptance criterion. Flag:
 - hunks with no matching task/AC (drive-by refactor, rename, "improvement")
 - reformatting or reordering of lines the task did not need to touch
