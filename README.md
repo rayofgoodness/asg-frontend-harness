@@ -1,6 +1,6 @@
 # task-harness
 
-Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y / i18n) → PR.
+Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y / i18n / performance) → PR.
 
 Як поставити й користуватись — у [GUIDE.md](GUIDE.md). Цей файл описує, як харнес влаштований.
 
@@ -55,6 +55,7 @@
 | Ревʼю SEO | `seo-reviewer` | sonnet / opus |
 | Ревʼю доступності (a11y) | `a11y-reviewer` | sonnet / opus |
 | Ревʼю перекладів (i18n) | `i18n-reviewer` | sonnet / opus |
+| Ревʼю продуктивності | `performance-reviewer` | sonnet / opus |
 
 ## Як вибираються моделі
 
@@ -116,6 +117,7 @@
 | `seo-reviewer` | змінились `pages/`, `layouts/`, `nuxt.config`, sitemap/robots, Blade-шаблони; або в дифі `useHead`/`useSeoMeta`/meta/JSON-LD/canonical/редіректи; або задача про SEO | SSR-рендер meta, title/description, canonical, hreflang, noindex, h1, JSON-LD, посилання, 301, LCP-картинки, Open Graph. Непублічні сторінки пропускає |
 | `a11y-reviewer` | змінились `.vue`/`.html`/`.jsx`/`.tsx`, Blade-шаблони; або в дифі `aria-`, `role=`, `tabindex`, `<img>`, `<button>`, `<input>`, `outline: none`, `:focus`; або задача про доступність | WCAG 2.2 AA: семантика, клавіатура, фокус, підписи полів і кнопок, ARIA, контраст, zoom, `prefers-reduced-motion`. Без змін у розмітці чи стилях пропускає |
 | `i18n-reviewer` | лише в проєктах з i18n (`vue-i18n`, `@nuxtjs/i18n`, `i18next`, папки `lang/`, `locales/`…), коли змінились шаблони, листи й нотифікації, файли перекладів; або в дифі `$t(`, `__(`, `trans(`, `localePath`, `Intl.`; або задача про переклади | захардкоджений текст, ключі, яких нема в якійсь мові, неперекладені значення, плюрали (1 товар / 2 товари / 5 товарів), склеєні речення, формат дат, чисел і валют, посилання без локалі, переклади Laravel |
+| `performance-reviewer` | від S, коли змінились моделі, контролери, ресурси, джоби, міграції, `server/api`, stores, composables, `nuxt.config`/`vite.config`, `package.json`/`composer.json`; або в дифі `->get()`, `::all()`, `whereHas`, `DB::`, `Cache::`, `Http::`, `v-for`, `<img>`, важкі бібліотеки; або задача про швидкість; або ризик `high` | N+1, запити в циклах, вибірки без пагінації, індекси, міграції, що блокують великі таблиці, кеш, важка робота в запиті замість черги, водоспади запитів, розмір бандла, довгі списки, debounce, LCP/CLS/INP. Кожне зауваження з оцінкою масштабу й ціни |
 
 Кожен пише `.harness/<ID>/reviews/<key>.json` у спільному форматі (`verdict`, `findings` з `severity`); blocker/major іде в цикл фіксів.
 

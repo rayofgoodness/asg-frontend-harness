@@ -60,6 +60,24 @@ const defaults = [
     keywords: ['i18n', 'l10n', 'translations?', 'locali[sz]ation', 'locales?', 'переклад\\p{L}*', 'локаліз\\p{L}*', 'мовн\\p{L}* версі\\p{L}*', 'англійськ\\p{L}*', 'українськ\\p{L}* мов\\p{L}*', 'мультимовн\\p{L}*', 'багатомовн\\p{L}*']
   },
   {
+    key: 'performance',
+    agent: 'task-harness:performance-reviewer',
+    min: 'S',
+    files: [
+      { paths: ['app/Models/', 'app/Repositories/', 'app/Services/', 'app/Http/Controllers/', 'app/Http/Resources/', 'app/Jobs/', 'app/Console/', 'database/migrations/'], ext: ['.php'] },
+      { paths: ['server/api/', 'server/routes/', 'server/utils/', 'stores/', 'store/', 'composables/'], ext: ['.ts', '.js', '.mts', '.mjs'] },
+      { paths: ['nuxt.config', 'vite.config', 'webpack.config', 'package.json', 'composer.json'] }
+    ],
+    diff: [
+      '::all\\(\\)', '->get\\(\\)', '->each\\(', '->chunk', '->lazy\\(', '->cursor\\(', 'whereHas\\(', '->with\\(', 'DB::(?:select|table|raw|statement)', 'Cache::',
+      'Schema::(?:create|table)', '->index\\(', 'Http::', 'dispatch\\(',
+      'v-for=', '<img\\b', '<video\\b', 'setInterval\\(', 'addEventListener\\([\'"](?:scroll|resize|mousemove|input)',
+      'from [\'"](?:lodash|moment|date-fns|rxjs|chart\\.js|swiper)[\'"]', 'defineAsyncComponent', 'Promise\\.all', 'routeRules', 'defineCachedEventHandler'
+    ],
+    keywords: ['performance', 'perf', 'slow', 'speed', 'lighthouse', 'core web vitals', 'lcp', 'cls', 'inp', 'ttfb', 'n\\+1', 'timeouts?', 'продуктивн\\p{L}*', 'швидкод\\p{L}*', 'повільн\\p{L}*', 'гальму\\p{L}*', 'оптиміз\\p{L}*', 'навантаженн\\p{L}*', 'довго вантаж\\p{L}*'],
+    risk: ['high']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [

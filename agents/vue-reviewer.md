@@ -21,7 +21,7 @@ Check the added and changed code for:
 - **SSR and hydration** (only with SSR): `window`/`document`/`localStorage` outside `onMounted`, `import.meta.client` or `<ClientOnly>`; values that differ between server and client render (dates, random, locale) causing hydration mismatch; module-level `ref`/`reactive` state shared between requests (use `useState` or the store); secrets in `runtimeConfig.public`.
 - **Nuxt data fetching**: `$fetch`/`fetch` directly in `setup` (fetches twice) instead of `useFetch`/`useAsyncData`; missing or colliding keys; `pending`/`error` not handled; `watch`/`params` not reactive so the data does not refresh on route change; `navigateTo` result not returned in middleware.
 - **Pinia**: state mutated from components where the project uses actions; a store used outside `setup` before Pinia is active; store logic duplicated in components.
-- **Performance**: a long list rendered without pagination or virtualization; a heavy component imported eagerly where `defineAsyncComponent` / `Lazy` prefix fits; images without size or lazy loading below the fold.
+- **Performance** (skip when `performance-reviewer` runs on the same diff, the orchestrator tells you): a long list rendered without pagination or virtualization; a heavy component imported eagerly where `defineAsyncComponent` / `Lazy` prefix fits; images without size or lazy loading below the fold.
 
 Every finding needs a scenario (what the user does and what breaks) and a source: the project rule, or the Vue / Nuxt / Pinia guideline it comes from (e.g. "Vue docs: Reactivity Fundamentals — destructuring loses reactivity").
 
