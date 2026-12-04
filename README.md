@@ -15,6 +15,15 @@
 
 Для розробки самого плагіна замість URL можна дати шлях до локальної копії.
 
+Оновлення (у терміналі, потім перезапуск Claude Code):
+
+```bash
+claude plugin marketplace update local-harness
+claude plugin update task-harness@local-harness
+```
+
+`/plugin install` на вже встановленому плагіні версію не оновлює. Нова версія підхоплюється, лише коли в `.claude-plugin/plugin.json` піднято `version` і зміни є в `main` на GitHub.
+
 Потрібно: YouTrack MCP, `glab` (GitLab) або `gh` (GitHub) з авторизацією, `node` 18+, `git`, `composer` та/або `pnpm`/`npm`. Скрипти плагіна написані на Node і однаково працюють на macOS, Linux і Windows; bash їм не потрібен. Форж визначається за `origin`, а якщо хост нічого не каже (SSH-аліас) — за `.gitlab-ci.yml` чи `.github/` у репо.
 
 ## Git

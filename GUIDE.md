@@ -39,14 +39,16 @@ glab auth status
 
 Репозиторій приватний: потрібен доступ до нього і SSH-ключ для GitHub.
 
-Оновлення до нової версії:
+Оновлення до нової версії — у терміналі, на кожному комп'ютері, де стоїть харнес:
 
-```
-/plugin marketplace update local-harness
-/plugin install task-harness@local-harness
+```bash
+claude plugin marketplace update local-harness
+claude plugin update task-harness@local-harness
 ```
 
-Після встановлення чи оновлення перезапусти Claude Code.
+Перша команда підтягує свіжий код з GitHub, друга ставить нову версію. Повторний `/plugin install` для цього не годиться: на вже встановлений плагін він лише відповідає, що той уже стоїть, і лишає стару версію. Перевірити, що стоїть: `claude plugin list`.
+
+Після встановлення чи оновлення перезапусти Claude Code. Старі версії лишаються в `~/.claude/plugins/cache/local-harness/task-harness/<версія>/`; їх можна видалити, на роботу вони не впливають.
 
 ## 3. Підготовка проєкту (один раз)
 
