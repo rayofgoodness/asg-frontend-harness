@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { selectReviewers } from './reviewers.mjs'
 
 const [, , stateDir, repoRoot = process.cwd()] = process.argv
 if (!stateDir) {
@@ -55,6 +56,7 @@ const routing = {
   skip_analysis: effective === 'XS',
   ...table[effective]
 }
+if (!routing.split) routing.review = selectReviewers({ stateDir, repoRoot, effective, risk })
 const upgraded = Boolean(prev && order.indexOf(effective) > order.indexOf(prev))
 
 writeFileSync(statePath, JSON.stringify({ ...state, routing }, null, 2) + '\n')

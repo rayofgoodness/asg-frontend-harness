@@ -14,7 +14,7 @@ Scripts:
 
 If `${CLAUDE_PLUGIN_ROOT}` above is empty or not expanded, find the plugin root once with `dirname "$(dirname "$(ls -d ~/.claude/plugins-local/task-harness/scripts/harness.mjs 2>/dev/null || ls -d ~/.claude/plugins/cache/*/task-harness/*/scripts/harness.mjs 2>/dev/null | sort -V | tail -1)")"` (the local copy, else the newest cached version) and use it instead.
 
-Agents of this plugin are registered with the `task-harness:` prefix: pass `subagent_type: "task-harness:intake"`, `"task-harness:triage"`, `"task-harness:analyst"`, `"task-harness:planner"`, `"task-harness:implementer"`, `"task-harness:scope-guard"`, `"task-harness:conventions-reviewer"`, `"task-harness:code-reviewer"`.
+Agents of this plugin are registered with the `task-harness:` prefix: pass `subagent_type: "task-harness:intake"`, `"task-harness:triage"`, `"task-harness:analyst"`, `"task-harness:planner"`, `"task-harness:implementer"`, `"task-harness:scope-guard"`, `"task-harness:conventions-reviewer"`, `"task-harness:code-reviewer"`, `"task-harness:business-logic-reviewer"`, `"task-harness:vue-reviewer"`, `"task-harness:seo-reviewer"`.
 
 Flags: `-c` / `--commit` (also accept `--c` and the Cyrillic `-с` / `--с` typed on a Ukrainian layout) lets the harness leave a commit and deliver it; **without it the harness only does the task**: the result stays as uncommitted (staged) changes on the feature branch, with no commit, no push and no MR/PR (`--no-pr` is implied). `--auto` skips human checkpoints except push and MR/PR (those always need the user's explicit permission, see **Deliver**); `--plan-only` stops after the plan; `--no-pr` stops after review; `--base <branch>` overrides the base branch.
 
@@ -53,12 +53,14 @@ Routing table applied by the script:
 
 | effective | analyst | planner | implementer (by task complexity S/M/L) | reviewers |
 |---|---|---|---|---|
-| XS | — | — | sonnet | sonnet; scope-guard + conventions only |
+| XS | — | — | sonnet | sonnet; no code/business reviewers |
 | S | sonnet | sonnet | sonnet / sonnet / opus | sonnet |
 | M | opus | opus | sonnet / sonnet / opus | opus |
 | L | opus | opus | sonnet / opus / opus | opus |
 
 Pass models via the `model` parameter of the Agent tool, always reading them from `state.json`.
+
+The script also writes `routing.review`: the reviewers for this task, `[{ "key", "agent", "reason" }]`. `scope` and `conventions` always run; `code` and `business` from S up; `vue` when Vue/Nuxt/Pinia code changes; `seo` when public pages, meta tags, structured data, redirects or sitemaps change, or the issue is about SEO. A project tunes this in `.harness-reviewers.json` (disable, force, ignore files, add its own reviewer agents). Never add or drop reviewers by hand.
 
 ## 4. Analysis — `analyst` agent
 Skip if `skip_analysis`. Spawn with the model from `routing.analyst` and paths to `issue.md`, `intake.json`, `triage.json`.
@@ -85,15 +87,14 @@ For each task in `order`:
 
 ## 7. Gates & review
 1. `node "$G" . full .harness/<ID>/gates.txt <base_sha>`, then `node "$H" diff <ID>`. `SKIP` lines are not failures; mention them in the summary. Gates skipped by `HARNESS_SKIP` (`SKIP <name>: HARNESS_SKIP`) must also be listed in the MR description under "Gates" as "disabled for this project", so the reviewer knows they were not checked.
-2. Spawn in parallel (one message) with the model `routing.reviewers` (after the re-route below): `scope-guard`, `conventions-reviewer`, and `code-reviewer` if `routing.codeReviewer`. Each gets the ID and paths.
-   Before spawning, run `node "$R" .harness/<ID> .` once more: it now also scans `final.files`, so if the real diff hit a risky path, reviewers are upgraded automatically.
-3. Merge findings from `reviews/*.json` plus failed gates into `reviews/summary.md`, deduplicated, sorted by severity.
+2. Run `node "$R" .harness/<ID> .` once more: it now scans `final.files` and `final.diff`, so a risky path upgrades the reviewers' model and the real diff decides which reviewers run. Then spawn every entry of `routing.review` in parallel (one message): `subagent_type` = its `agent`, model `routing.reviewers` (an `agent` without the `task-harness:` prefix is the project's own agent from `.claude/agents/`). Each gets the ID, the paths, the list of the other reviewers running (so it leaves their area to them), and its output path `.harness/<ID>/reviews/<key>.json`. In the summary name each reviewer with its `reason`.
+3. Merge findings from `reviews/*.json` plus failed gates into `reviews/summary.md`, deduplicated, sorted by severity. Put `questions` from `business.json` to the user (AskUserQuestion, ≤4) before the fix loop; an answer that changes the expected behaviour becomes a finding for the fix loop.
 
 ## 8. Fix loop (max 2 iterations)
 If there are blockers/majors or failed gates:
 1. `node "$H" ready <ID> fix-<loop>`; spawn one `implementer` in fix mode (task id `fix-<loop>`) with the findings (blocker/major only) and the gate output. It commits onto the feature branch like any task.
 2. Re-run full gates, regenerate the diff.
-3. Re-run **scope-guard always** (fixes must not add scope) and only those reviewers that reported blockers/majors.
+3. Re-run **scope-guard always** (fixes must not add scope) and only those reviewers from `routing.review` that reported blockers/majors.
 After 2 loops, stop fixing and carry remaining findings into the PR description under "Known issues".
 
 ## 9. Deliver

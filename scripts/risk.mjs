@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { keywordRegex, pathMatches, tokensOf } from './match.mjs'
 
 const [, , stateDir, repoRoot = process.cwd()] = process.argv
 if (!stateDir) {
@@ -16,13 +17,7 @@ const readJson = (p) => {
   }
 }
 
-// Path rules:
-// - with "/" → matched as a path fragment starting at a segment boundary ("config/" hits "config/app.php", "nuxt.config.ts" does not);
-// - without "/" → matched as a whole token of the path; tokens come from splitting on / . - _ and camelCase
-//   ("cart" hits "components/cart/cart-item.vue", "sync" does not hit "useAsync.ts", "export" does not hit "exporter.scss").
-//   Plural forms (+s / +es) also match.
-// Keyword rules: case-insensitive regex matched as a whole word in the issue text
-// ("склад" does not hit "складний"; use "оплат\\p{L}*" to match a stem).
+// Path and keyword rules are matched by match.mjs (see the rules there); keywords are matched in the issue text.
 const defaults = {
   high: {
     paths: [
@@ -65,28 +60,6 @@ for (const level of ['high', 'medium']) {
   rules[level] = {
     paths: [...defaults[level].paths.filter(keep), ...(custom[level]?.paths || [])],
     keywords: [...defaults[level].keywords.filter(keep), ...(custom[level]?.keywords || [])]
-  }
-}
-
-const tokensOf = (file) =>
-  file
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[\/\\._\-\s]+/)
-    .filter(Boolean)
-
-const pathMatches = (rule, file, tokens) => {
-  const r = rule.toLowerCase()
-  if (r.includes('/')) return `/${file.toLowerCase()}`.includes(`/${r.replace(/^\//, '')}`)
-  return tokens.some((t) => t === r || t === `${r}s` || t === `${r}es`)
-}
-
-const keywordRegex = (k) => {
-  try {
-    return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${k})(?![\\p{L}\\p{N}_])`, 'iu')
-  } catch {
-    const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'iu')
   }
 }
 
