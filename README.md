@@ -1,6 +1,6 @@
 # task-harness
 
-Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y) → PR.
+Плагін для Claude Code: посилання на задачу в YouTrack → оцінка → аналіз → план → послідовне виконання підзадач (по одній, у самій гілці задачі) → гейти → ревʼю (scope / conventions / code / business / vue / seo / a11y / i18n) → PR.
 
 Як поставити й користуватись — у [GUIDE.md](GUIDE.md). Цей файл описує, як харнес влаштований.
 
@@ -54,6 +54,7 @@
 | Ревʼю Vue / Nuxt best practices | `vue-reviewer` | sonnet / opus |
 | Ревʼю SEO | `seo-reviewer` | sonnet / opus |
 | Ревʼю доступності (a11y) | `a11y-reviewer` | sonnet / opus |
+| Ревʼю перекладів (i18n) | `i18n-reviewer` | sonnet / opus |
 
 ## Як вибираються моделі
 
@@ -114,6 +115,7 @@
 | `vue-reviewer` | змінились `.vue`, `composables/`, `stores/`, `plugins/`, `middleware/`, `nuxt.config` | реактивність, computed/watch, SSR і гідрація, `useFetch`, Pinia, витоки слухачів, продуктивність |
 | `seo-reviewer` | змінились `pages/`, `layouts/`, `nuxt.config`, sitemap/robots, Blade-шаблони; або в дифі `useHead`/`useSeoMeta`/meta/JSON-LD/canonical/редіректи; або задача про SEO | SSR-рендер meta, title/description, canonical, hreflang, noindex, h1, JSON-LD, посилання, 301, LCP-картинки, Open Graph. Непублічні сторінки пропускає |
 | `a11y-reviewer` | змінились `.vue`/`.html`/`.jsx`/`.tsx`, Blade-шаблони; або в дифі `aria-`, `role=`, `tabindex`, `<img>`, `<button>`, `<input>`, `outline: none`, `:focus`; або задача про доступність | WCAG 2.2 AA: семантика, клавіатура, фокус, підписи полів і кнопок, ARIA, контраст, zoom, `prefers-reduced-motion`. Без змін у розмітці чи стилях пропускає |
+| `i18n-reviewer` | лише в проєктах з i18n (`vue-i18n`, `@nuxtjs/i18n`, `i18next`, папки `lang/`, `locales/`…), коли змінились шаблони, листи й нотифікації, файли перекладів; або в дифі `$t(`, `__(`, `trans(`, `localePath`, `Intl.`; або задача про переклади | захардкоджений текст, ключі, яких нема в якійсь мові, неперекладені значення, плюрали (1 товар / 2 товари / 5 товарів), склеєні речення, формат дат, чисел і валют, посилання без локалі, переклади Laravel |
 
 Кожен пише `.harness/<ID>/reviews/<key>.json` у спільному форматі (`verdict`, `findings` з `severity`); blocker/major іде в цикл фіксів.
 
@@ -125,13 +127,13 @@
   "always": ["vue"],
   "ignore": { "files": ["pages/admin/"] },
   "custom": [
-    { "key": "i18n", "agent": "i18n-reviewer", "files": [{ "ext": [".vue"] }], "diff": ["\\$t\\("], "min": "S" }
+    { "key": "analytics", "agent": "analytics-reviewer", "diff": ["dataLayer", "gtag\\("], "min": "S" }
   ]
 }
 ```
 
 - `disable` — не запускати ці ревʼюери (`scope` і `conventions` вимкнути не можна);
-- `always` — запускати без тригерів (обмеження `min` лишається);
+- `always` — запускати без тригерів і без перевірки, чи є в проєкті i18n (обмеження `min` лишається);
 - `ignore.files` — префікси шляхів, на які тригери не дивляться;
 - `custom` — власні ревʼюери проєкту: агент у `.claude/agents/<agent>.md` репо, який пише `reviews/<key>.json` у тому ж форматі. Тригери: `files` (`[{ paths, ext }]`, усі списки одного запису мають збігтися), `diff` (регулярки по доданих рядках), `keywords` (слова в задачі), `risk` (`["high"]`), `min` (мінімальна складність). Без тригерів — завжди.
 

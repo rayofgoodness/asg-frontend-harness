@@ -11,7 +11,8 @@ const order = ['XS', 'S', 'M', 'L', 'XL']
 // - diff:     regexes matched against added lines of final.diff;
 // - keywords: regexes matched as whole words in issue.md;
 // - risk:     risk levels that trigger it on their own.
-// `min` is the lowest effective complexity at which it may run. `base` reviewers ignore project `disable`.
+// `min` is the lowest effective complexity at which it may run. `requires` names a project feature (see `features`)
+// without which it never runs, unless forced by `always`. `base` reviewers ignore project `disable`.
 const defaults = [
   { key: 'scope', agent: 'task-harness:scope-guard', base: true },
   { key: 'conventions', agent: 'task-harness:conventions-reviewer', base: true },
@@ -44,6 +45,21 @@ const defaults = [
     keywords: ['a11y', 'accessibility', 'accessible', 'wcag', 'aria', 'screen ?readers?', 'доступність', 'доступності', 'інклюзивн\\p{L}*', 'скрінрідер\\p{L}*', 'екранн\\p{L}* читач\\p{L}*', 'клавіатур\\p{L}*', 'контраст\\p{L}*']
   },
   {
+    key: 'i18n',
+    agent: 'task-harness:i18n-reviewer',
+    requires: 'i18n',
+    files: [
+      { ext: ['.vue', '.html', '.jsx', '.tsx', '.svelte', '.astro'] },
+      { paths: ['resources/views/', 'app/Mail/', 'app/Notifications/'], ext: ['.php'] },
+      { paths: ['locales/', 'lang/', 'i18n/', 'translations/', 'i18n.config'] }
+    ],
+    diff: [
+      '\\$t\\(', '\\$tc\\(', '\\$d\\(', '\\$n\\(', '\\bt\\([\'"`]', 'useI18n\\b', '<i18n-t\\b', '\\b__\\(', '\\btrans(?:_choice)?\\(', '@lang\\b',
+      'localePath', 'NuxtLinkLocale', 'Intl\\.', 'toLocale(?:Date|Time)?String\\(', 'translatedFormat'
+    ],
+    keywords: ['i18n', 'l10n', 'translations?', 'locali[sz]ation', 'locales?', 'переклад\\p{L}*', 'локаліз\\p{L}*', 'мовн\\p{L}* версі\\p{L}*', 'англійськ\\p{L}*', 'українськ\\p{L}* мов\\p{L}*', 'мультимовн\\p{L}*', 'багатомовн\\p{L}*']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [
@@ -65,7 +81,7 @@ const defaults = [
 //   "always":  ["vue"],                    // keys to run whatever the triggers say (still respects "min")
 //   "ignore":  { "files": ["pages/admin/"] }, // file path prefixes the triggers never look at
 //   "custom":  [                           // project reviewers: an agent in the project's .claude/agents/
-//     { "key": "i18n", "agent": "i18n-reviewer", "files": [{ "ext": [".vue"] }], "diff": ["\\$t\\("], "min": "S" }
+//     { "key": "analytics", "agent": "analytics-reviewer", "diff": ["dataLayer", "gtag\\("], "min": "S" }
 //   ]
 // }
 const readText = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
@@ -74,6 +90,18 @@ const readJson = (p) => {
     return JSON.parse(readText(p) || 'null')
   } catch {
     return null
+  }
+}
+
+// Project features a reviewer may require: detected once per run from the repo
+const features = {
+  i18n: (repoRoot) => {
+    const pkg = readJson(resolve(repoRoot, 'package.json')) || {}
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+    const libs = ['vue-i18n', '@nuxtjs/i18n', 'i18next', 'react-i18next', 'react-intl', '@formatjs/intl', 'svelte-i18n', 'laravel-vue-i18n']
+    if (libs.some((l) => l in deps)) return true
+    const dirs = ['lang', 'resources/lang', 'locales', 'i18n', 'src/locales', 'src/i18n', 'app/locales', 'app/i18n']
+    return dirs.some((d) => existsSync(resolve(repoRoot, d)))
   }
 }
 
@@ -142,6 +170,7 @@ export const selectReviewers = ({ stateDir, repoRoot, effective, risk }) => {
   const review = []
   for (const r of all) {
     if (r.min && order.indexOf(effective) < order.indexOf(r.min)) continue
+    if (r.requires && !always.has(r.key) && !features[r.requires]?.(repoRoot)) continue
     const reason = r.base ? 'base' : why(r)
     if (reason) review.push({ key: r.key, agent: r.agent, reason })
   }

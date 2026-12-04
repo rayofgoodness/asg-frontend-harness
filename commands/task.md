@@ -14,7 +14,7 @@ Scripts:
 
 If `${CLAUDE_PLUGIN_ROOT}` above is empty or not expanded, find the plugin root once with `dirname "$(dirname "$(ls -d ~/.claude/plugins-local/task-harness/scripts/harness.mjs 2>/dev/null || ls -d ~/.claude/plugins/cache/*/task-harness/*/scripts/harness.mjs 2>/dev/null | sort -V | tail -1)")"` (the local copy, else the newest cached version) and use it instead.
 
-Agents of this plugin are registered with the `task-harness:` prefix: pass `subagent_type: "task-harness:intake"`, `"task-harness:triage"`, `"task-harness:analyst"`, `"task-harness:planner"`, `"task-harness:implementer"`, `"task-harness:scope-guard"`, `"task-harness:conventions-reviewer"`, `"task-harness:code-reviewer"`, `"task-harness:business-logic-reviewer"`, `"task-harness:vue-reviewer"`, `"task-harness:seo-reviewer"`, `"task-harness:a11y-reviewer"`.
+Agents of this plugin are registered with the `task-harness:` prefix: pass `subagent_type: "task-harness:intake"`, `"task-harness:triage"`, `"task-harness:analyst"`, `"task-harness:planner"`, `"task-harness:implementer"`, `"task-harness:scope-guard"`, `"task-harness:conventions-reviewer"`, `"task-harness:code-reviewer"`, `"task-harness:business-logic-reviewer"`, `"task-harness:vue-reviewer"`, `"task-harness:seo-reviewer"`, `"task-harness:a11y-reviewer"`, `"task-harness:i18n-reviewer"`.
 
 Flags: `-c` / `--commit` (also accept `--c` and the Cyrillic `-с` / `--с` typed on a Ukrainian layout) lets the harness leave a commit and deliver it; **without it the harness only does the task**: the result stays as uncommitted (staged) changes on the feature branch, with no commit, no push and no MR/PR (`--no-pr` is implied). `--auto` skips human checkpoints except push and MR/PR (those always need the user's explicit permission, see **Deliver**); `--plan-only` stops after the plan; `--no-pr` stops after review; `--base <branch>` overrides the base branch.
 
@@ -60,7 +60,7 @@ Routing table applied by the script:
 
 Pass models via the `model` parameter of the Agent tool, always reading them from `state.json`.
 
-The script also writes `routing.review`: the reviewers for this task, `[{ "key", "agent", "reason" }]`. `scope` and `conventions` always run; `code` and `business` from S up; `vue` when Vue/Nuxt/Pinia code changes; `seo` when public pages, meta tags, structured data, redirects or sitemaps change, or the issue is about SEO; `a11y` when templates, markup or focus/motion styles change, or the issue is about accessibility. A project tunes this in `.harness-reviewers.json` (disable, force, ignore files, add its own reviewer agents). Never add or drop reviewers by hand.
+The script also writes `routing.review`: the reviewers for this task, `[{ "key", "agent", "reason" }]`. `scope` and `conventions` always run; `code` and `business` from S up; `vue` when Vue/Nuxt/Pinia code changes; `seo` when public pages, meta tags, structured data, redirects or sitemaps change, or the issue is about SEO; `a11y` when templates, markup or focus/motion styles change, or the issue is about accessibility; `i18n` only in projects with i18n, when templates, mails, locale files or formatting code change, or the issue is about translations. A project tunes this in `.harness-reviewers.json` (disable, force, ignore files, add its own reviewer agents). Never add or drop reviewers by hand.
 
 ## 4. Analysis — `analyst` agent
 Skip if `skip_analysis`. Spawn with the model from `routing.analyst` and paths to `issue.md`, `intake.json`, `triage.json`.
