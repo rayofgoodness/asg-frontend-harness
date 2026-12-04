@@ -78,6 +78,23 @@ const defaults = [
     risk: ['high']
   },
   {
+    key: 'security',
+    agent: 'task-harness:security-reviewer',
+    files: [
+      { paths: ['routes/', 'app/Http/Controllers/', 'app/Http/Requests/', 'app/Http/Middleware/', 'app/Policies/', 'app/Providers/', 'config/', 'bootstrap/app'], ext: ['.php'] },
+      { paths: ['server/api/', 'server/routes/', 'server/middleware/', 'middleware/'], ext: ['.ts', '.js', '.mts', '.mjs'] },
+      { paths: ['nuxt.config', '.env', 'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'composer.json', 'composer.lock'] }
+    ],
+    diff: [
+      'v-html', '\\{!!', 'innerHTML', '\\beval\\(', 'new Function\\(', 'DB::raw', '(?:where|select|orderBy|having|group)Raw\\(', '\\$request->all\\(\\)', '\\$guarded\\s*=\\s*\\[\\s*\\]',
+      '\\$fillable', 'Auth::', 'Gate::', '->authorize\\(', '@can\\b', 'withoutMiddleware', 'VerifyCsrfToken', '\\bcors\\b', '->file\\(', '->store(?:As)?\\(',
+      '\\b(?:shell_)?exec\\(', 'Process::', 'unserialize\\(', 'withoutVerifying', '[\'"]verify[\'"]\\s*=>\\s*false', 'Hash::', 'Crypt::', 'localStorage\\.setItem',
+      'document\\.cookie', 'runtimeConfig', 'redirect\\(\\s*\\$request', 'navigateTo\\([^)]*(?:query|params)', '(?:api_?key|secret|password|token)\\s*[:=]\\s*[\'"][^\'"]{8,}'
+    ],
+    keywords: ['security', 'vulnerabilit\\p{L}*', 'xss', 'csrf', 'cors', 'sql injection', 'idor', 'owasp', 'permissions?', 'roles?', 'tokens?', 'passwords?', 'uploads?', 'безпек\\p{L}*', 'вразлив\\p{L}*', 'уразлив\\p{L}*', 'прав(?:а|о) доступу', 'рол(?:ь|і|ей|ями)', 'токен\\p{L}*', 'парол\\p{L}*', 'авториз\\p{L}*', 'автентиф\\p{L}*', 'завантаженн\\p{L}* файл\\p{L}*'],
+    risk: ['high']
+  },
+  {
     key: 'seo',
     agent: 'task-harness:seo-reviewer',
     files: [
