@@ -22,7 +22,8 @@
 Правила git з репо (`CLAUDE.md`, `.claude/rules/*`, `CONTRIBUTING.md`) мають пріоритет. Дефолти:
 - базова гілка: `develop`/`dev`, якщо є, інакше `origin/HEAD`; перевизначається `--base`;
 - гілка задачі: `AMM-123` (без `feature/`); для повернутої задачі `AMM-123#2`;
-- коміти: `AMM-123 Short description`, без тіла; кожна підзадача комітить прямо в гілку задачі, перед push усі коміти зводяться в один (`harness.mjs squash`), тож у git лишається тільки гілка задачі з одним комітом;
+- без `-c`/`--commit` харнес не лишає комітів: підзадачі комітять у гілку задачі як внутрішні чекпойнти, а в кінці `harness.mjs uncommit` прибирає їх, і всі зміни лишаються staged поверх `base_sha`; push і MR не робляться;
+- з `--commit` коміти: `AMM-123 Short description`, без тіла; кожна підзадача комітить прямо в гілку задачі, перед push усі коміти зводяться в один (`harness.mjs squash`), тож у git лишається тільки гілка задачі з одним комітом;
 - MR: заголовок як коміт, для GitLab з `--squash-before-merge --remove-source-branch`.
 
 ## Використання
@@ -30,10 +31,11 @@
 ```
 /task-harness:task https://youtrack.example.com/issue/AMM-123
 /task-harness:task AMM-123 --plan-only
-/task-harness:task AMM-123 --auto --base develop
+/task-harness:task AMM-123 --commit
+/task-harness:task AMM-123 --auto --commit --base develop
 ```
 
-Пайплайн зупиняється для підтвердження після плану (крім `--auto`). Push і створення MR — завжди окремі питання до користувача, навіть з `--auto`: без явного «так» харнес не пушить і не створює MR, а лише дає готові команди. Поки задача активна, guard додатково вимагає дозвіл Claude Code на `git push`, `glab mr create|merge|update|approve|reopen` і `gh pr create|merge|edit|ready|reopen`.
+Пайплайн зупиняється для підтвердження після плану (крім `--auto`). Без `--commit` пайплайн закінчується незакоміченими змінами в гілці задачі. З `--commit` push і створення MR — завжди окремі питання до користувача, навіть з `--auto`: без явного «так» харнес не пушить і не створює MR, а лише дає готові команди. Поки задача активна, guard додатково вимагає дозвіл Claude Code на `git push`, `glab mr create|merge|update|approve|reopen` і `gh pr create|merge|edit|ready|reopen`.
 Повторний запуск з тим самим ID продовжує з місця зупинки (`.harness/<ID>/state.json`).
 
 ## Етапи та моделі

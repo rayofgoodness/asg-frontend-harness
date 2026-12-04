@@ -1,5 +1,5 @@
 // Branch and state management for task-harness. Runs the same on macOS, Linux and Windows (needs only node and git).
-// usage: node harness.mjs {init ID [BASE] [BRANCH]|base ID|forge|ready ID [TASK]|changed ID TASK|diff ID|squash ID MSG|clean ID}
+// usage: node harness.mjs {init ID [BASE] [BRANCH]|base ID|forge|ready ID [TASK]|changed ID TASK|diff ID|squash ID MSG|uncommit ID|clean ID}
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -11,7 +11,7 @@ const die = (msg, code = 1) => {
   process.stderr.write(`${msg}\n`)
   process.exit(code)
 }
-const USAGE = 'usage: harness.mjs {init ID [BASE] [BRANCH]|base ID|forge|ready ID [TASK]|changed ID TASK|diff ID|squash ID MSG|clean ID}'
+const USAGE = 'usage: harness.mjs {init ID [BASE] [BRANCH]|base ID|forge|ready ID [TASK]|changed ID TASK|diff ID|squash ID MSG|uncommit ID|clean ID}'
 
 const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' })
 if (top.status !== 0) die('ERROR: not inside a git repository')
@@ -161,6 +161,20 @@ switch (cmd) {
     git('reset', '--quiet', '--soft', m.base_sha)
     git('commit', '--quiet', '-m', msg)
     console.log(`SQUASHED ${git('rev-parse', '--short', 'HEAD').trim()} ${msg}`)
+    break
+  }
+  case 'uncommit': {
+    // uncommit ID: drop the branch's commits but keep their changes staged on top of base_sha (run without --commit)
+    const id = need(args[0], 'ID')
+    const m = meta(id)
+    git('checkout', '--quiet', m.branch)
+    if (dirty()) die('ERROR: working tree has uncommitted changes')
+    if (git('rev-list', '--count', `${m.base_sha}..${m.branch}`).trim() === '0') {
+      console.log('NOTHING_TO_UNCOMMIT')
+      process.exit(1)
+    }
+    git('reset', '--quiet', '--soft', m.base_sha)
+    process.stdout.write(`UNCOMMITTED ${m.branch} at ${m.base_sha.slice(0, 7)}, changes staged:\n${git('diff', '--cached', '--stat')}`)
     break
   }
   case 'diff': {

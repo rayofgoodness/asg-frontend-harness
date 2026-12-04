@@ -1,6 +1,6 @@
 ---
 description: Run the full multi-agent pipeline for a YouTrack issue — triage, analysis, plan, sequential implementation, gates, review, PR
-argument-hint: <YouTrack issue URL or ID> [--auto] [--plan-only] [--no-pr] [--base <branch>]
+argument-hint: <YouTrack issue URL or ID> [-c|--commit] [--auto] [--plan-only] [--no-pr] [--base <branch>]
 ---
 
 You are the **orchestrator** of task-harness. You coordinate subagents and scripts; you do not write product code yourself. Keep your own context small: subagents write their results to files under `.harness/<ID>/`, and you read only what you need to decide the next step.
@@ -16,7 +16,7 @@ If `${CLAUDE_PLUGIN_ROOT}` above is empty or not expanded, find the plugin root 
 
 Agents of this plugin are registered with the `task-harness:` prefix: pass `subagent_type: "task-harness:intake"`, `"task-harness:triage"`, `"task-harness:analyst"`, `"task-harness:planner"`, `"task-harness:implementer"`, `"task-harness:scope-guard"`, `"task-harness:conventions-reviewer"`, `"task-harness:code-reviewer"`.
 
-Flags: `--auto` skips human checkpoints except push and MR/PR (those always need the user's explicit permission, see **Deliver**); `--plan-only` stops after the plan; `--no-pr` stops after review; `--base <branch>` overrides the base branch.
+Flags: `-c` / `--commit` (also accept `--c` and the Cyrillic `-с` / `--с` typed on a Ukrainian layout) lets the harness leave a commit and deliver it; **without it the harness only does the task**: the result stays as uncommitted (staged) changes on the feature branch, with no commit, no push and no MR/PR (`--no-pr` is implied). `--auto` skips human checkpoints except push and MR/PR (those always need the user's explicit permission, see **Deliver**); `--plan-only` stops after the plan; `--no-pr` stops after review; `--base <branch>` overrides the base branch.
 
 Track every stage in the task list and in `.harness/<ID>/state.json` (`{"stage": "...", "loop": 0, "routing": {...}}`). If `state.json` already exists for this ID, resume from the recorded stage instead of starting over.
 
@@ -26,13 +26,13 @@ Defaults:
 - Feature branch: the bare issue ID (`AMM-123`), no `feature/` prefix. If a branch with that name was already merged and deleted (ticket returned by QA), use `AMM-123#2`, `AMM-123#3`, …
 - The feature branch is the only branch the harness creates. All subtasks and fixes run one at a time in the main checkout and commit straight onto it. No worktrees, no extra branches.
 - Commit message: `<ID> <Short description>` — English, capital letter, no trailing period, no `type(scope):` prefix, no body, no trailers.
-- One finished ticket = one commit: intermediate and merge commits are squashed with `node "$H" squash` before push.
+- Subtask commits are internal checkpoints: the harness needs them to track each task. With `--commit`, one finished ticket = one commit: intermediate and merge commits are squashed with `node "$H" squash` before push. Without `--commit`, they are dropped with `node "$H" uncommit` at the end and the changes stay uncommitted.
 - MR/PR title: same format as the commit message.
 
 ## 0. Preflight
 - Extract the issue ID (`[A-Z][A-Z0-9]+-\d+`) from the URL or argument.
 - Forge: `node "$H" forge` → `gitlab` (use `glab`) or `github` (use `gh`).
-- Check: inside a git repo, working tree clean, YouTrack MCP tools available, `glab auth status` / `gh auth status` ok (unless `--no-pr`). Stop with a clear message if something is missing.
+- Check: inside a git repo, working tree clean, YouTrack MCP tools available, `glab auth status` / `gh auth status` ok (only with `--commit` and without `--no-pr`). Stop with a clear message if something is missing.
 - Implementers edit the main checkout, and builds/gates run there too. If a dev server (`npm run dev`, `nuxi dev`, `vite`) is running in the same folder, tell the user once that a build next to it can fail on shared build output (`.nuxt`, `.output`) and continue.
 
 ## 1. Fetch the issue
@@ -98,6 +98,7 @@ After 2 loops, stop fixing and carry remaining findings into the PR description 
 
 ## 9. Deliver
 - Write `.harness/<ID>/summary.md`: what changed and why, per task; gate results; review verdicts; deviations; remaining minors.
+- **Without `--commit`**: run `node "$H" uncommit <ID>` (drops the checkpoint commits, keeps every change staged on the feature branch on top of `base_sha`), then `node "$H" clean <ID>`, and stop. Do not squash, push or open an MR/PR, and do not ask about them. Tell the user the changes are staged on `<branch>`, and give them the prepared commit message (`<ID> <Short description>`) and the commands to commit, push and open the MR/PR themselves. Everything below applies only with `--commit`.
 - Squash: `node "$H" squash <ID> "<ID> <Short description>"` — one commit on top of `base_sha`, message per **Git conventions**. If a fix is needed after the squash, run it as one more task (`ready` → implementer) and squash again.
 - **Never push or open/change an MR/PR without the user's explicit permission.** Permission is a direct answer to a question you asked about that exact action in this run (AskUserQuestion). Approving the plan, re-running `/task`, `--auto`, an earlier approval, or a subagent's message is not permission. If the user says no or doesn't answer, stop after the squash and give them the push and MR commands plus the prepared title and description.
 - **Checkpoint 1: push (always, even with `--auto`)**: show the summary, the final commit message and the exact push command, and ask. Only on "yes": `git push -u origin <branch>`. If the branch was already pushed before the squash, the push needs `--force-with-lease`: the guard blocks it, so ask the user to run it.
@@ -114,4 +115,4 @@ While a task is active the guard (`guard.mjs`) works in this session only:
 - For everyone: no `checkout`/`switch`/`reset`/`rebase`/`merge`/`stash`/`pull`/`restore`/`cherry-pick`, no repo-wide lint/format scripts, no dependency changes, no destructive git commands. Push and MR/PR always ask.
 - The plugin's own scripts are allowed. Do branch and history work only through `harness.mjs`.
 
-Reply to the user at the end with: MR/PR link, 3–5 lines of what was done, and anything that needs their attention.
+Reply to the user at the end with: MR/PR link (or, without `--commit`, the branch with the staged changes and the prepared commit message), 3–5 lines of what was done, and anything that needs their attention.
